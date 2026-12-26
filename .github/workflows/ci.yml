@@ -1,0 +1,43 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false  # so a wait for a free Mac doesn't stop the others
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python: ["3.10", "3.14"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.0.0
+        with:
+          version: "0.12.3"
+      - run: uv run --python ${{ matrix.python }} pytest
+      - run: uv run --python ${{ matrix.python }} mypy
+      - run: uv run --python ${{ matrix.python }} ruff check
+  real-packages:  # runs each lesson as an agent, with the newest AI packages and a pretend AI service
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.0.0
+        with:
+          version: "0.12.3"
+      - run: uv run --python 3.13 --upgrade --group packages pytest tests/test_lessons_run.py
+  real-frameworks:  # runs the mistakes in tests/kit_cases.py with the newest frameworks and the same pretend service
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.0.0
+        with:
+          version: "0.12.3"
+      - run: >
+          uv run --no-project --python 3.13 --with . --with pytest --with langchain --with langchain-openai
+          --with "pydantic-ai-slim[openai]" --with openai-agents --with crewai --with smolagents --with google-adk --with mcp
+          --with langchain-text-splitters
+          pytest tests/test_kits_run.py

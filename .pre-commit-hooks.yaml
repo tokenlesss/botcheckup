@@ -1,0 +1,7 @@
+- id: botcheckup
+  name: botcheckup
+  description: Finds the mistakes that break an AI agent or run up a bill.
+  entry: botcheckup
+  language: python
+  files: \.(py|ipynb)$
+  pass_filenames: false

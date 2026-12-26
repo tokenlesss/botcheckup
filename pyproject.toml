@@ -1,0 +1,60 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "botcheckup"
+version = "0.1.0"
+description = "A checkup for the AI agent you wrote. One command finds the mistakes that break it or run up a bill, and explains each fix in plain words."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Tokenless" }]
+requires-python = ">=3.10"
+keywords = ["agents", "ai", "anthropic", "beginner", "claude", "gemini", "linter", "llm", "ollama", "openai", "tool-calling"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Software Development :: Quality Assurance",
+    "Typing :: Typed",
+]
+dependencies = []
+
+[project.scripts]
+botcheckup = "botcheckup._cli:main"
+
+[project.urls]
+Homepage = "https://github.com/tokenlesss/botcheckup"
+Changelog = "https://github.com/tokenlesss/botcheckup/blob/main/CHANGELOG.md"
+Issues = "https://github.com/tokenlesss/botcheckup/issues"
+
+[dependency-groups]
+dev = ["pytest", "mypy", "ruff"]
+packages = ["anthropic", "openai", "google-genai", "httpx", "requests"]  # for tests/test_lessons_run.py
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "examples", "docs", "README.md", "CHANGELOG.md", "LICENSE", "AGENTS.md"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+src = ["src"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["B007", "B009", "B010", "B905"]
+per-file-ignores = { "tests/*" = ["E501"], "src/botcheckup/_models.py" = ["E501"], "src/botcheckup/_lessons.py" = ["E501"], "src/botcheckup/_usage.py" = ["E501"] }
+
+[tool.mypy]
+strict = true
+files = ["src"]
