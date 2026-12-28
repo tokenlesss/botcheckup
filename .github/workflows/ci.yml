@@ -39,5 +39,6 @@ jobs:
       - run: >
           uv run --no-project --python 3.13 --with . --with pytest --with langchain --with langchain-openai
           --with "pydantic-ai-slim[openai]" --with openai-agents --with crewai --with smolagents --with google-adk --with mcp
-          --with langchain-text-splitters
-          pytest tests/test_kits_run.py
+          --with langchain-text-splitters --with streamlit --with gradio --with mistralai --with llama-index-core
+          --with elevenlabs --with pypdf --with python-telegram-bot
+          pytest tests/test_kits_run.py tests/test_moved_run.py

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ast
 import builtins
+import re
 from collections.abc import Iterator
 
 from ._changes import source_of, swap, wrap
@@ -364,11 +365,19 @@ def _added(node: ast.expr) -> Iterator[ast.expr]:
         yield node
 
 
+_COUNTED = {
+    "input_tokens", "output_tokens", "prompt_tokens", "completion_tokens", "total_tokens", "cache_read_input_tokens",
+    "prompt_token_count", "candidates_token_count", "total_token_count",
+}
+
+
 def _is_number(module: Module, node: ast.expr, depth: int = 2) -> bool:
     if isinstance(node, ast.Constant):
         return isinstance(node.value, (int, float)) and not isinstance(node.value, bool)
     if isinstance(node, ast.Call):
         return dotted(node.func) in ("int", "float", "len", "round") and not _own_name(module, dotted(node.func))
+    if isinstance(node, ast.Attribute):  # reply.usage.input_tokens
+        return node.attr in _COUNTED and bool(re.search(r"usage(_metadata)?$", dotted(node.value)))
     if isinstance(node, ast.Name) and depth and not _is_parameter(module, node):
         scope = module.scope_of(node)
         values = assigned(scope, node.id) or assigned(module.tree, node.id)

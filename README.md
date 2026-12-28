@@ -76,9 +76,9 @@ It knows 72 kinds of mistakes.
 | `tool-without-code` | A tool is offered to the model, but nothing runs it |
 | `refused-tool` | A tool is made or called in a way that its framework refuses |
 | `wrong-tool-shape` | A tool or its result is written in a way that this AI service refuses |
-| `wrong-message` | A message is written in a way that this AI service refuses, such as with the role `bot` |
-| `wrong-argument` | An AI call or a framework lacks something it needs, or gets something it doesn't take, such as the name of a file in place of the file, or a LangGraph memory without a `thread_id` |
-| `wrong-reply` | A reply is read in a way that works elsewhere, but not here |
+| `wrong-message` | A message is written in a way that this AI service refuses, such as with the role `bot`, or a `.jpg` picture that's called `image/png` |
+| `wrong-argument` | An AI call or a framework lacks something it needs, or gets something it doesn't take, such as a whole file where its id belongs, or a LangGraph memory without a `thread_id` |
+| `wrong-reply` | A reply is read in a way that works elsewhere, but not here, or goes to a browser as it is |
 | `wrong-word` | The reason a reply stopped is compared with a word of another AI service |
 | `text-arguments` | The model's arguments are used as a dict while they're text, or the other way |
 | `only-first-tool` | The model asks for several tools and only one gets an answer |
@@ -90,7 +90,7 @@ It knows 72 kinds of mistakes.
 | `lost-answer` | A tool's answer never reaches the model, such as when it's printed and not returned, or only a part of a table does |
 | `tool-crash` | One failing tool call ends the whole run |
 | `memory-wiped` | The conversation is reset while it's still going on, such as in a Streamlit app, which runs again after every click. Or a message is never added to it |
-| `broken-prompt` | A prompt isn't filled in the way you meant, such as `"Summarise {text}"` without the `f` in front, or `"I am " + 5` |
+| `broken-prompt` | A prompt isn't filled in the way you meant, such as `"Summarise {text}"` without the `f` in front, `"I am " + 5`, or `prompt.replace(...)` that nobody keeps |
 | `unused-prompt` | The instructions for the model are written down, but never sent |
 | `long-text` | A long text goes to Ollama, which reads about 3,000 words unless you set more |
 | `wrong-search` | A search in your own texts takes the ones that fit worst, uses two embedding models, or never reaches the model |
@@ -101,8 +101,8 @@ It knows 72 kinds of mistakes.
 | `broken-import` | A file imports something of your own that isn't there, or two files need each other first |
 | `wrong-package-list` | `requirements.txt` lacks a package that your code imports, or asks for the wrong one, such as `telegram`, or `openai==1.40.0`, which breaks with today's `httpx` |
 | `no-return` | The answer never comes back, because a function forgets its `return`, or because of `answer = print(...)` |
-| `too-early` | Something runs or is read at the wrong moment, such as `Thread(target=ask())`, or a batch that isn't done yet |
-| `python-slip` | A small rule of Python gets in the way, such as a missing `global` or `self`, `input = input()`, or `main` without its brackets |
+| `too-early` | Something runs or is read at the wrong moment, such as `Thread(target=ask())`, a batch that isn't done yet, or a mail server that gets the password before `starttls()` |
+| `python-slip` | A small rule of Python gets in the way, such as a missing `global` or `self`, `input = input()`, `history=None` and then `history.append(...)`, or a reply that's used after the error that skipped it |
 | `text-as-number` | An answer is compared or added up as a number, and it's text |
 | `wrong-thread` | A tool uses an SQLite database that was opened in another thread |
 | `not-saved` | A change to a database is never saved |
@@ -110,9 +110,9 @@ It knows 72 kinds of mistakes.
 | `first-block-text` | The code assumes a reply starts with text |
 | `empty-text` | The code takes for granted that there's text, such as in the last piece of a stream |
 | `no-tool-calls` | The code takes for granted that the model asks for a tool |
-| `always-true` | A question in the code always gets the same answer, such as `if answer == "exit" or "quit"` or `if __name__ == "main"` |
+| `always-true` | A question in the code always gets the same answer, such as `if answer == "exit" or "quit"`, or `if DEBUG` when it's the text `"False"` |
 | `letter-by-letter` | A text is used as a list, such as `for name in answer:`, so the code goes through its letters |
-| `unread-file` | The model gets only the address of a page or the name of a file, or a PDF or Word file as if it were text |
+| `unread-file` | The model gets only the address of a page or the name of a file, only the last page of a PDF, or nothing from a file that was read or closed before |
 | `old-reply` | A loop keeps looking at the first reply |
 | `missing-await` | Something async is never awaited, so it never runs |
 | `second-run` | Something works the first time and stops the next time, such as `os.mkdir("answers")` or a table that's there already |
@@ -123,7 +123,7 @@ It knows 72 kinds of mistakes.
 | `bare-request` | A web request to OpenAI or Claude, sent without their package, lacks something they need |
 | `old-setting` | The model refuses a setting, or needs one that is missing, such as `reasoning_effort="none"` for tools with GPT-6 Luna |
 | `typo` | A command, a setting, a class or a model is misspelled, such as `client.chat.completion`, `message=[...]`, `from openai import OpenAi` or `claude-sonnet-5.6` |
-| `old-code` | The command doesn't exist, or no longer does, such as `openai.ChatCompletion`, `from langchain.chat_models import ChatOpenAI` or `from mcp.server.fastmcp import FastMCP` |
+| `old-code` | The command doesn't exist, or no longer does, such as `openai.ChatCompletion`, `from langchain.chat_models import ChatOpenAI`, `from llama_index import VectorStoreIndex`, `st.experimental_rerun()` or `gr.ChatInterface(chat, type="messages")` |
 
 ### These cost money
 
@@ -143,7 +143,7 @@ It knows 72 kinds of mistakes.
 | `leaving-model` | A model will be switched off within 90 days |
 | `shared-memory` | Different people end up in the same conversation |
 | `loose-json` | A reply is read as JSON, though the model may put words or marks around it |
-| `exact-answer` | The code counts on the exact words of a reply, such as `if answer == "yes"` |
+| `exact-answer` | The code counts on the exact words of a reply, such as `if answer == "yes"`, or `re.search(...).group(1)` without a look whether it's there |
 | `no-date` | A tool wants a date, and nothing tells the model what day it is today |
 | `everyone-waits` | In a bot or web app, one slow answer makes everyone else wait |
 | `runs-anything` | The model can run any command, delete any file or empty your database |
@@ -156,7 +156,7 @@ It knows 72 kinds of mistakes.
 | --- | --- |
 | `no-memory` | A chat forgets every question as soon as it's answered |
 | `vague-tool` | A tool's description is missing or too short |
-| `old-package` | A package is used that its maker no longer supports |
+| `old-package` | A package is used that its maker no longer supports, or that has another name now, such as `PyPDF2` |
 | `hidden-error` | When an AI call fails, nothing says why |
 | `cut-off-reply` | Nothing checks whether a reply was cut off |
 
@@ -196,7 +196,7 @@ To run it before every commit with [pre-commit](https://pre-commit.com), add thi
 ```yaml
 repos:
   - repo: https://github.com/tokenlesss/botcheckup
-    rev: 0.1.0
+    rev: 0.2.0
     hooks:
       - id: botcheckup
 ```

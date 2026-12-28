@@ -781,7 +781,7 @@ def test_what_is_not_a_tool(line: str) -> None:
 
 def test_every_rule_has_a_test() -> None:
     here = Path(__file__).parent
-    source = "".join((here / name).read_text(encoding="utf-8") for name in ("test_rules.py", "test_frameworks.py", "test_mixups.py", "test_beginners.py", "test_gaps.py", "test_kits.py", "test_messages.py", "test_more_cases.py", "test_webapps.py", "test_prompts.py", "test_tool_steps.py", "test_around_the_agent.py", "test_data.py", "test_habits.py", "test_services.py", "test_files.py", "test_functions.py", "test_around.py", "test_across.py", "test_limits.py", "test_timing.py", "test_classes.py", "test_emoji.py", "test_letters.py", "test_typos.py", "test_slips.py", "test_everyday.py", "test_often.py"))
+    source = "".join((here / name).read_text(encoding="utf-8") for name in ("test_rules.py", "test_frameworks.py", "test_mixups.py", "test_beginners.py", "test_gaps.py", "test_kits.py", "test_messages.py", "test_more_cases.py", "test_webapps.py", "test_prompts.py", "test_tool_steps.py", "test_around_the_agent.py", "test_data.py", "test_habits.py", "test_services.py", "test_files.py", "test_functions.py", "test_around.py", "test_across.py", "test_limits.py", "test_timing.py", "test_classes.py", "test_emoji.py", "test_letters.py", "test_typos.py", "test_slips.py", "test_everyday.py", "test_often.py", "test_gone.py", "test_moved.py"))
     assert [name for name in RULES if f'"{name}" in rules' not in source and f'== "{name}"' not in source
             and f'["{name}"]' not in source and f', "{name}"' not in source and f'{{"{name}"}}' not in source
             and f', "{name}")' not in source and f'of("{name}"' not in source] == []

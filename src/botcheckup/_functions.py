@@ -11,7 +11,7 @@ from . import _prompts as _prompts
 from . import _webapps as _webapps
 from ._bots import _is_an_answer
 from ._changes import first_line, first_parameter, in_brackets, keep, source_of, swap, wrap
-from ._facts import FUNCTIONS, Facts, assigned, const_str, dotted, keyword, origin, unwrap, walk_here
+from ._facts import FUNCTIONS, Facts, assigned, const_str, dotted, keyword, opened_by, origin, unwrap, walk_here
 from ._project import FunctionNode, Module
 from ._rules import _LIMIT_WORDS, Found, _leaves, more, rule
 
@@ -147,6 +147,10 @@ def never_collected(facts: Facts) -> Found:
         for call in module.of(ast.Call):
             if not isinstance(call.func, ast.Attribute) or call.func.attr != "submit" or not call.args:
                 continue
+            made = opened_by(module, call.func.value)
+            made = made.func if isinstance(made, ast.Call) else made
+            if not re.search("executor|pool", dotted(made), re.I):
+                continue  # box.submit(answer, ...) in a page of Gradio
             target = facts.resolve(module, call.args[0])
             if target and target[1] in facts.callers and any(
                 isinstance(n, ast.Return) and n.value is not None for n in walk_here(target[1])
@@ -220,11 +224,13 @@ def loose_args(facts: Facts) -> Found:
             if len(values) == 1 and (
                 isinstance(values[0], ast.JoinedStr) or const_str(values[0]) is not None
                 or isinstance(values[0], ast.Call) and dotted(values[0].func) == "input"
-            ):
+                or args is values[0] and in_brackets(module, args) and isinstance(args, (ast.Attribute, ast.Subscript))
+            ) or isinstance(args, ast.Name) and in_brackets(module, args) and not values:
                 yield (
                     module, args, "`args` needs a comma here",
-                    "Python takes a text apart here, and gives your function every letter as a separate value. The "
-                    "thread stops with a TypeError.", f"Write `args=({source_of(module, args)},)`.",
+                    "Brackets around one value do nothing without a comma. So Python takes a text apart here, and "
+                    "gives your function every letter as a separate value. The thread stops with a TypeError.",
+                    f"Write `args=({source_of(module, args)},)`.",
                     wrap(module, args, *(("", ",") if in_brackets(module, args) else ("(", ",)"))),
                 )
 

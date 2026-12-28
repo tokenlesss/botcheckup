@@ -7,7 +7,9 @@ from collections.abc import Iterator
 
 from ._changes import keep
 from ._facts import Facts, assigned, const_str, dict_items, dotted, has_spread, keyword, unwrap
+from ._messages import _one_value
 from ._mixups import _is_the_real_package, _tools_given
+from ._project import Module
 from ._rules import Found, _served_elsewhere, more
 
 _TYPES = {"string", "number", "integer", "boolean", "array", "object", "null"}
@@ -39,6 +41,37 @@ def schema_of_a_tool(facts: Facts) -> Found:
                 if problem := next(_wrong_schema(schema, api, strict), None):
                     yield module, *problem
                     break
+
+
+_SAYS_THE_FORM = {"chat": "response_format", "responses": "text", "anthropic": "output_config"}
+
+
+@more("wrong-argument")
+def schema_of_an_answer(facts: Facts) -> Found:
+    """response_format={"type": "json_schema", ...}, with a schema that isn't closed"""
+    for call, (module, api) in facts.model_calls.items():
+        if api not in ("chat", "responses", "anthropic") or _served_elsewhere(module) or (
+            not _is_the_real_package(module, call, api)
+        ):
+            continue
+        items = _dict_of(module, keyword(call, _SAYS_THE_FORM[api]))
+        if api != "chat":
+            items = _dict_of(module, items.get("format"))
+        if const_str(items.get("type")) != "json_schema":
+            continue
+        if api == "chat":
+            items = _dict_of(module, items.get("json_schema"))
+        says = items.get("strict")
+        strict = api == "anthropic" or isinstance(says, ast.Constant) and says.value is True
+        schema = _one_value(module, items["schema"]) if "schema" in items else None
+        if isinstance(schema, ast.Dict) and not has_spread(schema):
+            if problem := next(_wrong_schema(schema, api, strict, answer=True), None):
+                yield module, *problem
+
+
+def _dict_of(module: Module, node: ast.expr | None) -> dict[str, ast.expr]:
+    value = _one_value(module, node) if node is not None else None
+    return dict_items(value) if isinstance(value, ast.Dict) else {}
 
 
 @more("wrong-tool-shape")
@@ -115,11 +148,12 @@ def tools_that_are_no_dicts(facts: Facts) -> Found:
             break
 
 
-def _wrong_schema(schema: ast.Dict, api: str, strict: bool) -> Iterator[Problem]:
+def _wrong_schema(schema: ast.Dict, api: str, strict: bool, answer: bool = False) -> Iterator[Problem]:
     refused = "The request is refused with a 400 error."
     if not _OTHER_FORMS & set(dict_items(schema)) and (schema.keys or api == "anthropic"):
         yield (
-            schema, "The schema of this tool has no `type`", f"It must say that the arguments are an object. {refused}",
+            schema, f"The schema of this {'answer' if answer else 'tool'} has no `type`",
+            f"It must say that {'the answer is' if answer else 'the arguments are'} an object. {refused}",
             'Write it like this: `{"type": "object", "properties": {...}}`.',
         )
     for part in _parts(schema):
@@ -145,16 +179,18 @@ def _wrong_schema(schema: ast.Dict, api: str, strict: bool) -> Iterator[Problem]
             listed = {const_str(e) for e in needed.elts} if isinstance(needed, ast.List) else set()
             closed = items.get("additionalProperties")
             if closed is None or isinstance(closed, ast.Constant) and closed.value is not False:
+                who = "Claude wants" if api == "anthropic" and answer else "With `strict`,"
                 yield (
-                    part, "`strict` needs one more line",
-                    f"With `strict`, a schema has to say that nothing else may be sent. {refused}",
+                    part, f"{'This schema' if who == 'Claude wants' else '`strict`'} needs one more line",
+                    f"{who} a schema {'to' if who == 'Claude wants' else 'has to'} say that nothing else may be sent. "
+                    f"{refused}",
                     'Add `"additionalProperties": False`, next to `"properties"`.',
                 )
             elif api != "anthropic" and (missing := [n for n in names if n not in listed]) and (
                 needed is None or isinstance(needed, ast.List)
             ):
                 yield (
-                    part, "`strict` wants every argument in `required`",
+                    part, f"`strict` wants every {'field' if answer else 'argument'} in `required`",
                     f"`{missing[0]}` isn't in that list. {refused}",
                     f'Add `"{missing[0]}"` to `required`. If it may be left out, give it the type '
                     '`["string", "null"]`.',

@@ -136,6 +136,15 @@ class Project:
         # PowerShell's `pip freeze > requirements.txt` writes UTF-16, and pip reads that too.
         return body.decode("utf-16" if body[:2] in (b"\xff\xfe", b"\xfe\xff") else "utf-8", errors="replace")
 
+    def is_own(self, package: str) -> bool:
+        """Is this the code of the package itself? Then its names are where its own folders have them."""
+        files = {m.name.replace("\\", "/") for m in self.modules}
+        start = f"{package}/__init__.py"
+        return any(
+            file == start or file.endswith("/" + start) and file.removesuffix(start) + "__init__.py" not in files
+            for file in files
+        )
+
     def pins_old(self, package: str, before: int = 1) -> bool:
         """Does the project keep this package at a version before 1.0, or before another one?"""
         name = re.sub("[-_]", "[-_]", package)
@@ -149,6 +158,20 @@ class Project:
                         return True
         locked = re.findall(rf"""^name = "{name}"\nversion = "(\d+)""", self.pins, re.M | re.I)
         return any(int(major) < before for major in locked)
+
+    def pins_below(self, package: str, version: str) -> bool:
+        """Does the project ask for a version of this package from before this one?"""
+        limit = tuple(int(n) for n in version.split("."))
+        name = re.sub("[-_]", "[-_]", package)
+        asked = rf"""(?<![\w./-]){name}(?:\[[^\]]*\])?["']?\s*(=\s*(?:\{{\s*version\s*=\s*)?["'])?([^"'#;\n]*)"""
+        for poetry, wanted in re.findall(asked, self.pins, re.I):
+            for part in wanted.split(","):
+                if found := re.match(r"\s*\(?\s*(===?|~=|<=?|\^|~|=|)\s*(\d+(?:\.\d+)*)", part):
+                    given = tuple(int(n) for n in found[2].split("."))
+                    if (found[1] or poetry) and (given < limit or found[1] == "<" and given == limit):
+                        return True
+        locked = re.findall(rf"""^name = "{name}"\nversion = "(\d+(?:\.\d+)*)""", self.pins, re.M | re.I)
+        return any(tuple(int(n) for n in found.split(".")) < limit for found in locked)
 
     def add_pins(self, folder: Path, files: list[str] | None = None) -> None:
         """Read which versions the files in a folder ask for."""

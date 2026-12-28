@@ -70,6 +70,40 @@ def gone_names(facts: Facts) -> Found:
                 break
 
 
+@more("old-code")
+def mistral_moved(facts: Facts) -> Found:
+    """from mistralai import Mistral, which every example from before 2026 has"""
+    for module in facts.project.modules if not facts.project.pins_old("mistralai", before=2) else ():
+        for node in module.of(ast.ImportFrom):
+            taken = {alias.name for alias in node.names}
+            if node.level or node.module is None or _has_a_plan_b(module, node):
+                continue
+            if node.module == "mistralai" and taken <= {"Mistral", "models", "UserMessage", "SystemMessage"}:
+                yield (
+                    module, node, f"`{min(taken)}` has moved in the Mistral package",
+                    "It moved in version 2, so older examples have it in the old place. With the current package, this "
+                    "import stops with an ImportError.",
+                    f"Write `from mistralai.client import {', '.join(sorted(taken))}`. With a version below 2, it's "
+                    "right as it is."
+                    if taken <= {"Mistral", "models"} else
+                    "Write `from mistralai.client import Mistral`, and give each message as a dict: "
+                    '`{"role": "user", "content": question}`.',
+                )
+            elif node.module.startswith("mistralai.") and taken & {"MistralClient", "ChatMessage"} or (
+                node.module.startswith("mistralai.models.")
+            ):
+                if facts.project.pins_old("mistralai"):
+                    continue
+                yield (
+                    module, node, f"`{max(taken)}` is no longer in the Mistral package",
+                    "It belongs to the first way to call Mistral. With the current package, this import stops with an "
+                    "error.",
+                    "Write `from mistralai.client import Mistral`, `client = Mistral(api_key=...)`, and "
+                    '`client.chat.complete(model=..., messages=[{"role": "user", "content": question}])`.',
+                )
+                break
+
+
 # These look for the key as soon as they're made.
 _WANTS_A_KEY = re.compile(
     r"^(openai\.(Async)?OpenAI|anthropic\.(Async)?Anthropic|google\.genai\.Client|langchain_openai\.ChatOpenAI"

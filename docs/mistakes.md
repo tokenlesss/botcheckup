@@ -1695,7 +1695,7 @@ print(reply.choices[0].message.content)
 
 **breaks** · The code uses a command that doesn't exist, or no longer does.
 
-The OpenAI and Anthropic packages were redone, and the first way to call them is gone. OpenAI switched off its Assistants API too, and LangChain moved most of its parts to other packages. Older tutorials still show all of these.
+The OpenAI and Anthropic packages were redone, and the first way to call them is gone. OpenAI switched off its Assistants API too, LangChain, LlamaIndex and Mistral moved their parts to other places, and Gradio and Streamlit dropped some commands. Older tutorials still show all of these.
 
 Before:
 

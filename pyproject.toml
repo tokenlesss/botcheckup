@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "botcheckup"
-version = "0.1.0"
+version = "0.2.0"
 description = "A checkup for the AI agent you wrote. One command finds the mistakes that break it or run up a bill, and explains each fix in plain words."
 readme = "README.md"
 license = "MIT"
