@@ -2,6 +2,10 @@
 
 A checkup for the AI agent you wrote. One command reads your code, finds the mistakes that break it or run up a bill, and explains each fix in plain words.
 
+<video src="https://github.com/user-attachments/assets/34f1629b-7418-415f-bc59-4622c096e8e2" controls width="720">
+  <a href="https://github.com/user-attachments/assets/34f1629b-7418-415f-bc59-4622c096e8e2"><img src="https://raw.githubusercontent.com/tokenlesss/botcheckup/main/docs/video.png" alt="Watch the video, 44 seconds: botcheckup checks an agent's code and explains what is wrong with it." width="720"></a>
+</video>
+
 ```
 uv tool install botcheckup
 botcheckup
